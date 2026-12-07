@@ -1,6 +1,7 @@
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local UserInputService=game:GetService("UserInputService")
+local TweenService=game:GetService("TweenService")
 local RunService=game:GetService("RunService")
 local player=Players.LocalPlayer
 local shared=ReplicatedStorage:WaitForChild("ReflexRivals")
@@ -23,6 +24,11 @@ local stickVector=Vector2.zero
 local keys={}
 local pressed={}
 local lastMove=0
+local DuelCamera = require(script.DuelCamera)
+local duelCamera = DuelCamera.new()
+local function aspectOf(camera)
+    return camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
+end
 local function now() return workspace:GetServerTimeNow() end
 local function send(kind,extra)
     sequence=sequence+1
@@ -36,11 +42,31 @@ end
 local function samePointer(a,b)
     return a and (a==b or (a.UserInputType==Enum.UserInputType.MouseButton1 and b.UserInputType==Enum.UserInputType.MouseButton1))
 end
+local knobReturn
+local function trackStick(input)
+    if knobReturn then knobReturn:Cancel(); knobReturn = nil end
+    local diameter = math.max(ui.stick.AbsoluteSize.X, 1)
+    local travel = math.max(0.1, (1 - ui.knob.AbsoluteSize.X / diameter) * 0.5 - 0.025)
+    local offset = Vector2.new(input.Position.X, input.Position.Y) - moveOrigin
+    stickVector = offset / (diameter * travel)
+    if stickVector.Magnitude > 1 then stickVector = stickVector.Unit end
+    ui.knob.Position = UDim2.fromScale(0.5 + stickVector.X * travel, 0.5 + stickVector.Y * travel)
+end
+local function centerStick(animate)
+    if knobReturn then knobReturn:Cancel(); knobReturn = nil end
+    local center = UDim2.fromScale(0.5, 0.5)
+    if animate and not feedback.low then
+        knobReturn = TweenService:Create(ui.knob, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = center})
+        knobReturn:Play()
+    else
+        ui.knob.Position = center
+    end
+end
 local function resetInputs(cancel)
     if cancel and heldAt then send("Cancel") end
     attackPointer=nil;heldAt=nil;attackOrigin=nil;cancelGesture=false
     movePointer=nil;moveOrigin=nil;stickVector=Vector2.zero;keys={}
-    ui.knob.Position=UDim2.fromScale(0.5,0.5)
+    centerStick(false)
     for button in pairs(pressed) do ui:release(button) end
     pressed={}
 end
@@ -76,16 +102,15 @@ for button,kind in pairs({[ui.queue]="Queue",[ui.practice]="Practice",[ui.rematc
 end
 ui.lowFX.Activated:Connect(function()
     feedback.low=not feedback.low
+    ui:setReducedEffects(feedback.low)
     if feedback.low then feedback.freezeUntil=0;feedback.impulse=0 end
-    ui.lowFX.Text=feedback.low and "FX: REDUCED" or "FX: FULL"
+    ui.lowFX.Text=feedback.low and "Reduced FX" or "Full FX"
 end)
 ui.stick.InputBegan:Connect(function(input)
     if not pointer(input) or movePointer then return end
     movePointer=input
     moveOrigin=ui.stick.AbsolutePosition+ui.stick.AbsoluteSize/2
-    local point=Vector2.new(input.Position.X,input.Position.Y)
-    stickVector=(point-moveOrigin)/(ui.stick.AbsoluteSize.X*0.35)
-    if stickVector.Magnitude>1 then stickVector=stickVector.Unit end
+    trackStick(input)
 end)
 UserInputService.InputBegan:Connect(function(input,processed)
     if processed or UserInputService:GetFocusedTextBox() then return end
@@ -99,9 +124,7 @@ UserInputService.InputBegan:Connect(function(input,processed)
 end)
 UserInputService.InputChanged:Connect(function(input)
     if movePointer and (input==movePointer or (movePointer.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement)) then
-        stickVector=(Vector2.new(input.Position.X,input.Position.Y)-moveOrigin)/(ui.stick.AbsoluteSize.X*0.35)
-        if stickVector.Magnitude>1 then stickVector=stickVector.Unit end
-        ui.knob.Position=UDim2.new(0.5,stickVector.X*50,0.5,stickVector.Y*50)
+        trackStick(input)
     end
     if attackPointer and (input==attackPointer or (attackPointer.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement)) then
         cancelGesture=input.Position.Y<attackOrigin.Y-125*ui.scale.Scale
@@ -111,7 +134,7 @@ UserInputService.InputEnded:Connect(function(input)
     keys[input.KeyCode]=nil
     if samePointer(attackPointer,input) then releaseAttack() end
     if samePointer(movePointer,input) then
-        movePointer=nil;stickVector=Vector2.zero;ui.knob.Position=UDim2.fromScale(0.5,0.5)
+        movePointer=nil;stickVector=Vector2.zero;centerStick(true)
     end
     for button,began in pairs(pressed) do
         if samePointer(began,input) or began.KeyCode==input.KeyCode and input.UserInputType==Enum.UserInputType.Keyboard then
@@ -134,8 +157,9 @@ update.OnClientEvent:Connect(function(data)
         local f,o=data.fighters[data.you],data.fighters[3-data.you]
         local start=origin+Vector3.new(f.x,0.5,f.z)
         local opponent=origin+Vector3.new(o.x,0.5,o.z)
-        local away=(start-opponent).Unit
-        workspace.CurrentCamera.CFrame=CFrame.lookAt(start+away*12.5+Vector3.new(0,8.5,0),start:Lerp(opponent,0.42)+Vector3.new(0,2.7,0))
+        duelCamera = DuelCamera.new()
+        local camera = workspace.CurrentCamera
+        camera.CFrame, camera.FieldOfView = duelCamera:step(start, opponent, f, o, data.phase, now(), 0, aspectOf(camera), feedback.low)
     end
     snapshot=data
     ui:setSnapshot(data)
@@ -147,7 +171,7 @@ update.OnClientEvent:Connect(function(data)
     end
     if data.phase=="Result" then resetInputs(false) end
     for _,event in ipairs(data.events or {}) do
-        feedback:emit(event,origin,t)
+        feedback:emit(event,origin,t,data.fighters)
         if event.kind=="Parry" then ui:announce(event.target==me.id and "PERFECT PARRY" or "PARRIED",t)
         elseif event.kind=="Counter" then ui:announce(event.actor==me.id and "COUNTER!" or "COUNTER HIT",t)
         elseif event.kind=="Block" then ui:announce("BLOCK",t)
@@ -167,25 +191,21 @@ RunService:BindToRenderStep("ReflexRivalsPresentation",Enum.RenderPriority.Camer
     end
     local me,other=rigs[f.id].position,rigs[o.id].position
     if me and other then
-        local away=Vector3.new(me.X-other.X,0,me.Z-other.Z)
-        if away.Magnitude<0.1 then away=Vector3.new(0,0,1) else away=away.Unit end
-        local focus=me:Lerp(other,0.42)+Vector3.new(0,2.7,0)
-        local desired=CFrame.lookAt(me+away*12.5+Vector3.new(0,8.5,0),focus)
         local camera=workspace.CurrentCamera
-        camera.CameraType=Enum.CameraType.Scriptable;camera.FieldOfView=65
+        local desired, fov, away, side = duelCamera:step(me, other, f, o, snapshot.phase, t, dt, aspectOf(camera), feedback.low)
+        camera.CameraType=Enum.CameraType.Scriptable
+        camera.FieldOfView=fov
+        camera.Focus=CFrame.new(duelCamera.pivot)
         local amplitude=feedback.impulse
         desired=desired*CFrame.new(math.sin(t*71)*amplitude,math.cos(t*63)*amplitude*0.6,0)
-        camera.CFrame=camera.CFrame:Lerp(desired,1-math.exp(-10*dt))
+        camera.CFrame=desired
         local horizontal=(keys[Enum.KeyCode.D] and 1 or 0)-(keys[Enum.KeyCode.A] and 1 or 0)
         local vertical=(keys[Enum.KeyCode.S] and 1 or 0)-(keys[Enum.KeyCode.W] and 1 or 0)
         local v=Vector2.new(horizontal,vertical)
         if v.Magnitude<0.01 then v=stickVector end
         if v.Magnitude>1 then v=v.Unit end
         if t-lastMove>=1/Config.MoveSendRate then
-            local right=camera.CFrame.RightVector
-            local forward=Vector3.new(camera.CFrame.LookVector.X,0,camera.CFrame.LookVector.Z)
-            if forward.Magnitude>0.01 then forward=forward.Unit end
-            local movement=Vector3.new(right.X,0,right.Z)*v.X-forward*v.Y
+            local movement = side * v.X + away * v.Y
             if movement.Magnitude>1 then movement=movement.Unit end
             send("Move",{x=movement.X,z=movement.Z});lastMove=t
         end

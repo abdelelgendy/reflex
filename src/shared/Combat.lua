@@ -105,7 +105,7 @@ function Combat:input(index, kind, now, data)
         f.state,f.dodgeAt,f.dodgeReady="Dodging",now,now+c.DodgeCooldown
         f.untilTime,f.counterUntil=now+c.DodgeRecovery,0
         f.dodgeX,f.dodgeZ=x,z
-        self:emit("Dodge",{actor=f.id}); return true
+        self:emit("Dodge",{actor=f.id,x=f.x,z=f.z,dx=x,dz=z}); return true
     end
     return false,"unknown"
 end

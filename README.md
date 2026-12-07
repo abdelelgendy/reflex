@@ -4,7 +4,7 @@ A touch-first Roblox sword duel set in a sunlit training courtyard. The first pl
 
 ## Open the prototype
 
-[Download the Studio place](https://github.com/abdelelgendy/reflex/raw/refs/heads/main/builds/ReflexRivals.rbxl). Open it in Roblox Studio and press **Play**. The court, fighters, and HUD appear during play. For a local duel, launch **Server & Clients** with two clients and select **Duel Queue** in both windows.
+[Download the Studio place](https://github.com/abdelelgendy/reflex/raw/refs/heads/main/builds/ReflexRivals-WardrobePreview.rbxl). Open it in Roblox Studio and press **Play**. The court, fighters, and HUD appear during play. For a local duel, launch **Server & Clients** with two clients and select **Duel Queue** in both windows.
 
 | Action | On a phone | On desktop |
 | --- | --- | --- |
@@ -16,12 +16,14 @@ A touch-first Roblox sword duel set in a sunlit training courtyard. The first pl
 
 ## Work from source
 
-With Rojo 7 installed, run `rojo build default.project.json -o builds/ReflexRivals.rbxl` from the repository root to rebuild the place. For live editing run `rojo serve` and connect with the Studio Rojo plugin in a development place.
+With Rojo 7 installed, run `rojo build default.project.json -o builds/ReflexRivals-WardrobePreview.rbxl` from the repository root to rebuild the place. On macOS, run `./Start-Rojo.command` for live editing and connect the Rojo plugin to `127.0.0.1:34921` in the existing Studio window.
 
 The server owns movement, timing, damage, counter windows, and results. Combat tuning is in [Config.lua](src/shared/Config.lua). The deterministic rule checks in [Run.lua](tests/Run.lua) run when the server starts in Studio and report to Output.
 
 ## Art and design
 
+- [Current combat HUD, results screen, individual UI parts and motion frames](docs/ui-kit/)
+- [Studio playtest and camera framing](docs/reference-pack/wardrobe-preview.md)
 - [Visual reference pack, wardrobe catalog, transparent UI and individual animation frames](docs/reference-pack/)
 - [Game design document](docs/Reflex_Rivals_GDD_v0_1.md)
 - [Parry frames, particle shapes, asset silhouettes, and touch HUD](docs/art/parry-studies.jpg)

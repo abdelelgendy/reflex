@@ -158,6 +158,7 @@ return function()
         local e=engine();e:input(1,"Move",0,{x=1,z=0});e:update(0.1)
         local x=e.fighters[1].x;e:update(1);near(e.fighters[1].x,x)
     end)
+    require(script.Parent.PracticeOpening)(check, C, R, Combat)
     print(string.format("Reflex Rivals: %d combat tests passed",passed))
     return passed
 end

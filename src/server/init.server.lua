@@ -70,7 +70,7 @@ local function createMatch(players)
     local opponentId = players[2] and players[2].UserId or math.min(-1, players[1].UserId - 1)
     local ids={players[1].UserId,opponentId}
     local m={id=nextMatch,slot=slot,origin=origin,players=players,names={players[1].DisplayName,
-        players[2] and players[2].DisplayName or "SPARRING BOT"},rematch={},sentAt=0}
+        players[2] and players[2].DisplayName or "Sparring bot"},rematch={},sentAt=0}
     m.engine=Combat.new(Config,Rules,now(),ids)
     m.world=World.create(origin,m.id)
     if #players==1 then m.bot=Bot.new() end
