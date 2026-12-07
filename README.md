@@ -22,6 +22,7 @@ The server owns movement, timing, damage, counter windows, and results. Combat t
 
 ## Art and design
 
+- [Visual reference pack, wardrobe catalog, transparent UI and individual animation frames](docs/reference-pack/)
 - [Game design document](docs/Reflex_Rivals_GDD_v0_1.md)
 - [Parry frames, particle shapes, asset silhouettes, and touch HUD](docs/art/parry-studies.jpg)
 - [Contact timing reference](docs/art/attack-timeline.png)
