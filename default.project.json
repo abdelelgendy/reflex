@@ -1,0 +1,13 @@
+{
+  "name": "Reflex Rivals - M1 Prototype",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {"ReflexRivals": {"$path": "src/shared"}},
+    "ServerScriptService": {"ReflexRivalsServer": {"$path": "src/server"}},
+    "StarterPlayer": {"StarterPlayerScripts": {"ReflexRivalsClient": {"$path": "src/client"}}},
+    "ServerStorage": {"ReflexRivalsTests": {"$path": "tests"}},
+    "Workspace": {"$properties": {"Gravity": 196.2}},
+    "Lighting": {"$properties": {"ClockTime": 14, "Brightness": 2, "Ambient": [0.58, 0.55, 0.49], "OutdoorAmbient": [0.65, 0.67, 0.62]}},
+    "StarterGui": {"$properties": {"ScreenOrientation": "LandscapeSensor"}}
+  }
+}
